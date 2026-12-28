@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>จดรายจ่าย</title>
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#fafafa;--fg:#222;--card:#fff;--line:#ccc;--acc:#2f6f5e;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#161616;--fg:#eee;--card:#222;--line:#444;--acc:#7cc4ae}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#161616;--fg:#eee;--card:#222;--line:#444;--acc:#7cc4ae}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Tahoma,sans-serif}
+main{max-width:620px;margin:auto;padding:22px 14px}
+h1{margin:0;font-size:1.6rem}
+#total{font-size:1.5rem;font-weight:700}
+form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+input,select,button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+#name{flex:1 1 160px}#amt{width:120px}
+.cat{margin:8px 0}.track{height:10px;background:var(--line)}.track i{display:block;height:100%;background:var(--acc)}
+ul{list-style:none;padding:0}
+li{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+li span{flex:1;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>จดรายจ่าย</h1>
+<div id="total"></div>
+<form id="f">
+<input id="name" placeholder="ซื้ออะไร" aria-label="รายการ" required maxlength="60">
+<input id="amt" type="number" min="0.01" step="0.01" placeholder="กี่บาท" aria-label="จำนวนเงิน" required>
+<select id="cat" aria-label="หมวด"><option>ข้าว/ขนม</option><option>เดินทาง</option><option>เรียน</option><option>อื่น ๆ</option></select>
+<button>จด</button>
+</form>
+<div id="chart"></div>
+<ul id="list"></ul>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY='expenses';
+let items=[];
+try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const baht=n=>'฿'+n.toLocaleString('en-US',{maximumFractionDigits:2});
+const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
+function render(){
+  const total=items.reduce((s,x)=>s+x.amt,0),by={};
+  items.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amt);
+  $('total').textContent='รวม '+baht(total);
+  $('chart').replaceChildren(...Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{
+    const row=el('div',''),track=el('div',''),bar=el('i','');
+    row.className='cat';track.className='track';bar.style.width=v/total*100+'%';
+    track.append(bar);row.append(el('div',`${c}: ${baht(v)}`),track);return row;
+  }));
+  $('list').replaceChildren(...items.map((x,i)=>{
+    const li=el('li',''),del=el('button','ลบ');
+    del.onclick=()=>{items.splice(i,1);save()};
+    li.append(el('span',`${x.name} (${x.cat})`),el('b',baht(x.amt)),del);return li;
+  }));
+  if(!items.length)$('list').append(el('li','ยังไม่มีรายการ ลองจดอันแรกดู'));
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}render()}
+$('f').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('name').value.trim(),amt=Number($('amt').value);
+  if(!name||!(amt>0))return;
+  items.unshift({name,amt,cat:$('cat').value});
+  $('f').reset();save();
+};
+render();
+</script>
+</body>
+</html>
